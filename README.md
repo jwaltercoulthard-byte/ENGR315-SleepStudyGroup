@@ -51,25 +51,21 @@ These and other fields can serve as a baseline for a person's sleep quality, esp
 
 ## Project Questions
 
-### Q1: Average heart rate and number of spikes over time
+### Q1: Average rate and number of spikes over time in Heart Rate reference data 
 
 Heart rate patterns over a night are a direct window into sleep stress and restlessness. This becomes inferential when asking whether the spike count differs significantly between sleep stages or between nights, comparing spike count against time of night or night-to-night condition.
 
-### Q2: Accelerometer data for restless sleeping
+### Q2: Number of spikes in Accelerometer reference data  
 
 Movement is a simple, non-invasive proxy for sleep disruption. It is inferential when testing whether movement levels differ between good and poor sleepers (or high and low heart-rate nights), comparing accelerometer magnitude against sleep quality group.
 
-### Q3: Swab levels (cortisol, melatonin) vs. acceptable levels
+### Q3/Q4: Sleep Characteristics compared to Demographic data, Percent Deviation of individual Sleep Characteristics from Average 
 
-Hormone levels give a biochemical check on what the wearable signals suggest about stress and circadian rhythm. It is inferential because we test whether a person's or sample's mean hormone level differs from a reference range, comparing measured cortisol/melatonin against clinical reference values.
+Average Swab levels (cortisol, melatonin), Heart Rate, Spikes in Heart Rate, and Spikes in Motion may vary based on Sex, Age, Weight, and Height. What is the average for all of these data points in comparison to demographic data? Based on this average what is the percent deviation of all sleep charicteristics for individual nights of sleep?
 
-### Q4: Defining individual inputs to select baseline metrics
+### Q5: Sleep quality index vs. Calculated Average Deviations
 
-Personalizing baselines (age, sex, weight, etc.) keeps the program from flagging normal variation as abnormal. It is inferential if we test whether baseline metrics differ across demographic groups, comparing resting heart rate or hormone levels against individual input variables.
-
-### Q5: Sleep quality index vs. acceptable ranges
-
-A single summary score is the most practical output for an end user. It is inferential when testing whether the index differs significantly from the acceptable range, or from group to group, comparing sleep quality index against threshold range or user group.
+A single summary score is the most practical output for an end user. Based on percent deviation from Q4 how well did the individual sleep? How does the data score individuals in comparison to their own sleep quality index? 
 
 ### Summary
 
