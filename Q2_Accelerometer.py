@@ -38,9 +38,16 @@ def load_accelerometer_data(usernum):
 
 def Parsed_data(data,sleep_times):
     new_data = pd.DataFrame()
+    data_times = pd.to_timedelta(data["time"])
     for row in range (0,len(sleep_times)):
         inbedtime, outbedtime = sleep_times.loc[row]
-        temp_data = data[data["time"].between(inbedtime,outbedtime)]
+        start_time = pd.to_timedelta(f"{inbedtime}:00")
+        end_time = pd.to_timedelta(f"{outbedtime}:00")
+        if start_time <= end_time:
+            mask = data_times.between(start_time, end_time)
+        else:
+            mask = (data_times >= start_time) | (data_times <= end_time)
+        temp_data = data[mask]
         new_data = pd.concat([new_data,temp_data],ignore_index=True)
     print(f"Selected {len(new_data)} accelerometer readings.")
     
@@ -96,7 +103,7 @@ def plot_accelerometer_data(data,magnitude):
 
 
 def find_peaks(data):
-    peaks = sig.find_peaks(data, threshold=10)
+    peaks = sig.find_peaks(data, threshold=5, distance=30)
     Numpeaks = len(peaks[0])
     print(f'Number of peaks: {Numpeaks}')
 
@@ -105,7 +112,7 @@ def find_peaks(data):
 
 
 if __name__ == "__main__":
-    usernum = 8 # Example user number
+    usernum = 5 # Example user number
     data, sleep_times = load_accelerometer_data(usernum)
     parsed_data = Parsed_data(data,sleep_times)
     magnitude = calculate_accelerometer_magnitude(parsed_data)
