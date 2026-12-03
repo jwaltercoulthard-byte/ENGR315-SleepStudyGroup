@@ -89,12 +89,25 @@ def plot_accelerometer_data(data,magnitude):
     plt.ylabel("Magnitude")
     plt.title("Accelerometer Magnitude over time")
     plt.plot(elapsed_hours, magnitude, label='Magnitude', color='blue')
+    peaks = sig.find_peaks(magnitude,threshold=5,distance=30)
+    for index in peaks[0]:
+        plt.plot(elapsed_hours[index], magnitude[index], 'rx', markersize=8, label='Detected Peaks')    
     plt.show()
 
 
+def find_peaks(data):
+    peaks = sig.find_peaks(data, threshold=10)
+    Numpeaks = len(peaks[0])
+    print(f'Number of peaks: {Numpeaks}')
+
+    return Numpeaks
+    
+
+
 if __name__ == "__main__":
-    usernum = 1  # Example user number
+    usernum = 8 # Example user number
     data, sleep_times = load_accelerometer_data(usernum)
     parsed_data = Parsed_data(data,sleep_times)
     magnitude = calculate_accelerometer_magnitude(parsed_data)
     plot_accelerometer_data(parsed_data,magnitude)
+    find_peaks(magnitude)
