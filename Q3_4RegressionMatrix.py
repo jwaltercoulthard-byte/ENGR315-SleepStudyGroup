@@ -1,13 +1,14 @@
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 import Q1Heartrate as q1
 import Q2_Accelerometer as q2
 
 """
-Collection of methods for sleep metric analysis using participant demographics.
+Collection of methods for saliva and wearable metric analysis.
 
-The script predicts participant-specific saliva and wearable metric baselines
-from age, sex, and weight using the other participants as a reference.
+Saliva baselines use participant demographics. Wearable metrics use Q1 and Q2
+outputs, compared against the mean for the other participants.
 """
 
 
@@ -195,39 +196,19 @@ def analyze_saliva(usernum, data=None):
 
 def run_q1_q2_metrics(usernum):
     """
-    Run the Q1 and Q2 calculations for one participant's sleep periods.
+    Combine Q1's metric DataFrame with Q2's movement-spike count.
     """
-    heart_data, sleep_times = q1.load_heart_data(usernum)
-    heart_slices = q1.slice_data(heart_data, sleep_times)
-    valid_heart_slices = [sleep_slice for sleep_slice in heart_slices if not sleep_slice.empty]
-
-    if valid_heart_slices:
-        heart_rates = np.concatenate(
-            [sleep_slice["HR"].to_numpy(dtype=float) for sleep_slice in valid_heart_slices]
-        )
-        average_heart_rate = float(np.mean(heart_rates))
-        heart_rate_spikes = sum(
-            len(q1.find_heart_spikes(sleep_slice, threshold=105, window_size=3))
-            for sleep_slice in valid_heart_slices
-            if len(sleep_slice) >= 3
-        )
-    else:
-        average_heart_rate = np.nan
-        heart_rate_spikes = np.nan
-
     accelerometer_data, sleep_windows = q2.load_accelerometer_data(usernum)
     sleep_accelerometer = q2.Parsed_data(accelerometer_data, sleep_windows)
     if sleep_accelerometer.empty:
         movement_spikes = np.nan
     else:
         magnitude = q2.calculate_accelerometer_magnitude(sleep_accelerometer)
-        movement_spikes = len(q2.sig.find_peaks(magnitude, distance=30)[0])
+        movement_spikes = q2.find_peaks(magnitude)
 
-    return {
-        "Average Heart Rate": average_heart_rate,
-        "Heart Rate Spikes": heart_rate_spikes,
-        "Movement Spikes": movement_spikes,
-    }
+    heart_metrics = q1.create_heart_metrics(usernum)
+    heart_metrics["Movement Spikes"] = movement_spikes
+    return heart_metrics
 
 
 def analyze_additional_metrics(usernum):
@@ -239,11 +220,14 @@ def analyze_additional_metrics(usernum):
         if participant != usernum:
             training_metrics.append(run_q1_q2_metrics(participant))
 
-    training_average = pd.DataFrame(training_metrics).mean()
-    target_metrics = run_q1_q2_metrics(usernum)
+    training_data = pd.concat(training_metrics, ignore_index=True)
+    metrics = ["Average Heart Rate", "Heart Rate Spikes", "Movement Spikes"]
+    training_average = training_data[metrics].mean()
+    target_data = run_q1_q2_metrics(usernum).iloc[0]
 
     results = []
-    for metric, measured in target_metrics.items():
+    for metric in metrics:
+        measured = target_data[metric]
         baseline = float(training_average[metric])
         measured = float(measured)
         difference = measured - baseline
@@ -263,9 +247,94 @@ def analyze_additional_metrics(usernum):
     return pd.DataFrame(results)
 
 
+def create_summary_table(saliva_results, metric_results):
+    """
+    Combine wearable and saliva comparisons into one consistently formatted table.
+    """
+    saliva_rows = []
+    for _, sample in saliva_results.iterrows():
+        sample_name = str(sample["Sample"]).strip().lower()
+        if sample_name == "before sleep":
+            sample_name = "Before sleep"
+        elif sample_name == "wake up":
+            sample_name = "After sleep"
+        else:
+            sample_name = sample_name.title()
+
+        for metric in ["Cortisol", "Melatonin"]:
+            measured = sample[f"{metric} measured"]
+            baseline = sample[f"{metric} baseline"]
+            saliva_rows.append(
+                {
+                    "Metric": metric,
+                    "Sample": sample_name,
+                    "Measured": measured,
+                    "Baseline": baseline,
+                    "Difference": measured - baseline,
+                    "Difference %": sample[f"{metric} difference %"],
+                }
+            )
+
+    wearable_rows = metric_results.rename(
+        columns={"Training average": "Baseline"}
+    ).copy()
+    wearable_rows["Sample"] = "Overnight"
+    columns = [
+        "Metric",
+        "Sample",
+        "Measured",
+        "Baseline",
+        "Difference",
+        "Difference %",
+    ]
+    return pd.concat(
+        [wearable_rows[columns], pd.DataFrame(saliva_rows)[columns]],
+        ignore_index=True,
+    )
+
+
+def plot_summary_table(summary):
+    """
+    Display the combined metric summary as a Matplotlib table.
+    """
+    display_data = summary.copy()
+    for column in ["Measured", "Baseline", "Difference"]:
+        display_data[column] = display_data[column].map(
+            lambda value: f"{value:.4g}" if pd.notna(value) else ""
+        )
+    display_data["Difference %"] = display_data["Difference %"].map(
+        lambda value: f"{value:.2f}%" if pd.notna(value) else "N/A"
+    )
+
+    figure, axis = plt.subplots(figsize=(12, 4))
+    axis.axis("off")
+    axis.set_title("Sleep Metrics Summary", fontweight="bold", pad=18)
+    table = axis.table(
+        cellText=display_data.values,
+        colLabels=display_data.columns,
+        cellLoc="center",
+        colLoc="center",
+        loc="center",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(9)
+    table.scale(1, 1.4)
+
+    for (row, _), cell in table.get_celld().items():
+        if row == 0:
+            cell.set_facecolor("#750397")
+            cell.set_text_props(color="white", weight="bold")
+        elif row % 2 == 0:
+            cell.set_facecolor("#eaeaea")
+
+    figure.tight_layout()
+    plt.show()
+
+
 if __name__ == "__main__":
-    usernum = 1  # Example participant
+    usernum = 15  # Example participant
     saliva_results = analyze_saliva(usernum)
-    print(saliva_results.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
     metric_results = analyze_additional_metrics(usernum)
-    print(metric_results.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
+    summary = create_summary_table(saliva_results, metric_results)
+    print(summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
+    plot_summary_table(summary)
