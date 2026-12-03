@@ -114,6 +114,16 @@ The script currently analyzes participant 1. It smooths the heart-rate readings 
 
 
 ### Question 4/5: Metrics and SQI 
+**Q4 Script:** [`Q4Saliva.py`](Q4Saliva.py) loads saliva measurements and participant sex, age, and weight. Run it from the repository root with:
+
+```bash
+python Q4Saliva.py
+```
+
+It estimates cortisol and melatonin baselines for each sample using a linear model trained on the other participants, then reports measured values and percentage differences. These are cohort comparisons, not clinical reference ranges. The supplied participant records currently contain only one sex, so they cannot estimate a sex-related difference.
+
+`analyze_additional_metrics(usernum)` runs the Q1/Q2 calculations for every other participant, averages their three metrics for the training baseline, then runs Q1/Q2 for the selected participant and reports the comparison. Heart-rate spikes use Q1's 105 BPM threshold and 3-reading window; movement spikes count magnitude peaks at least 30 readings apart.
+
 **Methods/Metrics:** This question involves more data than an individual column and acts as a comparison question between good and bad sleep with each individual's values and baselines being determined based on set criteria.  The baseline values in question 4 are what each individual participant would collect and enter including age, sex, weight, etc which would create a baseline metric to compare each individual on in a fair way as each individual is unique.  Creating these equations can be with equations or based on a lookup chart previously created from a study or research paper.  Taking these created baseline values they can be compared to acceptable baseline values proven for good sleep for each criteria and can be displayed in a table or chart along with error or percentage differences away from the baseline displayed for each category indicating where this individual is suffering with bad sleep. 
 
 **Resources:** This data might require extra packages but should be able to be completed using numPy and previously used packages. 
