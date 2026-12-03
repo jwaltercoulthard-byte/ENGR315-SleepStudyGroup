@@ -129,7 +129,7 @@ The script currently analyzes participant 1. It smooths the heart-rate readings 
 ![Heart rate over time with detected peaks](images/rMQ1HeartRateExample.png)
 
 **Q2 resuts:** 
-
+![Heart rate over time with detected peaks](images/AccelerometerQ2.png)
 
 ## Conclusions
 

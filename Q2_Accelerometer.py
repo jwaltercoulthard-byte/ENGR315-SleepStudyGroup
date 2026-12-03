@@ -112,7 +112,7 @@ def find_peaks(data):
 
 
 if __name__ == "__main__":
-    usernum = 5 # Example user number
+    usernum = 1 # Example user number
     data, sleep_times = load_accelerometer_data(usernum)
     parsed_data = Parsed_data(data,sleep_times)
     magnitude = calculate_accelerometer_magnitude(parsed_data)
