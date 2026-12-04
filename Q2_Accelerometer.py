@@ -132,13 +132,11 @@ def find_peaks(data):
 
 
 if __name__ == "__main__":
-<<<<<<< Updated upstream
-    usernum = 1 # Example user number
-=======
-    usernum = 12 # Example user number
->>>>>>> Stashed changes
+    usernum = 7 # Example user number
     data, sleep_times = load_accelerometer_data(usernum)
     parsed_data = Parsed_data(data,sleep_times)
     magnitude = calculate_accelerometer_magnitude(parsed_data)
     plot_accelerometer_data(parsed_data,magnitude)
     find_peaks(magnitude)
+
+    print(f"Number of peaks in accelerometer data for user {usernum}: {find_peaks(magnitude)}")

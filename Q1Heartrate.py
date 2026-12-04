@@ -152,7 +152,7 @@ def create_heart_metrics(usernum):
 
 
 if __name__ == "__main__":
-    usernum = 12  # Example user number
+    usernum = 7  # Example user number
     data, sleep_time = load_heart_data(usernum)
     # if data is not None:
     #     print(data.head())
@@ -163,6 +163,9 @@ if __name__ == "__main__":
     #     print(f"Sleep cycle {cycle}:")
     #     print(sleep_slice)
     spikes = find_heart_spikes(data, threshold=105, window_size=3)
-    print("Heart rate spikes found at indices:", spikes.tolist())
+
+    print("DF for user", usernum)
+    final_list = create_heart_metrics(usernum)
+    print(final_list)
 
     plot_heart_rate(data, spikes=spikes)
