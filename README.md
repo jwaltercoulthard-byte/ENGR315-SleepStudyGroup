@@ -77,6 +77,18 @@ A single summary score is the most practical output for an end user. Based on pe
 | **Q4** | Feeds the final summary table (combined with Q5): baseline values chosen from the individual's inputs. | Demographic/user-input columns (age, sex, weight, etc.), resting heart rate, hormone baselines | Group baseline metrics by user characteristics to see which inputs meaningfully shift the baseline. |
 | **Q5** | A final summary table (combined with Q4) with baseline/acceptable values, this study's values, the sleep quality index, and a good/bad sleep night rating. | Sleep quality index (or a composite of heart rate, movement, and hormone columns), reference range | Compare the index to the acceptable range, or between groups, to flag poor sleep. |
 
+## Environment Setup
+
+From the repository root in PowerShell, create the project environment and install the dependencies:
+
+```powershell
+uv venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+uv run --python .venv\Scripts\python.exe Q5_Weghted.py
+```
+
+The VS Code workspace is configured to use `.venv\Scripts\python.exe` for the Run button. The requirements also cover the SciPy import used by Q5's Q1/Q2 analysis modules.
+
 ## Implementation Details
 
 ### Question 1: Heart Rate Monitoring
