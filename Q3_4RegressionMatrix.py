@@ -379,7 +379,7 @@ def plot_summary_table(summary):
 
 
 if __name__ == "__main__":
-    usernum = 12  # Example participant
+    usernum = 7  # Example participant
     saliva_results, metric_results = analyze_all_metrics(usernum)
     summary = create_summary_table(saliva_results, metric_results)
     print(summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
