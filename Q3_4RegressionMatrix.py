@@ -5,10 +5,16 @@ import Q1Heartrate as q1
 import Q2_Accelerometer as q2
 
 """
-Collection of methods for saliva and wearable metric analysis.
+Analyze saliva and wearable metrics using one participant-level regression.
 
-Saliva baselines use participant demographics. Wearable metrics use Q1 and Q2
-outputs, compared against the mean for the other participants.
+General flow of how this file works:
+1. Load saliva and demographic data for all participants with both CSV files.
+2. For each participant, build a feature matrix using age, weight, and sex. (This is the bulk of 
+the work in this file.)
+3. Fit a multi-output regression model using all other participants' data.
+4. Predict the participant's saliva and wearable metrics using the fitted model.
+5. Compare the participant's measured metrics to the predicted baseline and report the difference.
+6. Display the results in a table and plot it.
 """
 
 
@@ -36,8 +42,6 @@ def load_saliva_data():
         saliva_columns = ["SAMPLES", "Cortisol NORM", "Melatonin NORM"]
         info_columns = ["Gender", "Weight", "Age"]
 
-        if user_info.empty:
-            raise ValueError(f"Participant {usernum} has an empty user_info.csv")
 
         info = user_info.iloc[0]
         age = pd.to_numeric(info["Age"])
@@ -67,42 +71,125 @@ def build_feature_matrix(
     age_std,
     weight_mean,
     weight_std,
-    include_sample_timing=True,
 ):
     """
-    Create regression features for age, weight, sex, and optionally sample timing.
+    Create regression features for age, weight, and sex.
 
     The first observed gender is the reference category. Additional genders
     are represented with indicator columns.
     """
     features = [
         np.ones(len(data)),
+        # Standardize demographics using the training cohort statistics.
         (data["Age"].to_numpy(dtype=float) - age_mean) / age_std,
         (data["Weight"].to_numpy(dtype=float) - weight_mean) / weight_std,
     ]
 
+    # Encode all but the reference gender as indicator columns.
     for gender in genders[1:]:
         features.append((data["Gender"].to_numpy() == gender).astype(float))
 
-    if include_sample_timing:
-        sample_names = data["SAMPLES"].astype(str).str.strip().str.lower()
-        features.append((sample_names == "wake up").to_numpy(dtype=float))
     return np.column_stack(features)
 
 
-def predict_personal_baseline(
-    training_data, target_sample, metric, genders, include_sample_timing=True
-):
-    """
-    Predict one metric for a target sample using other participants.
-    """
+def analyze_all_metrics(usernum, saliva_data=None):
+    """Fit one multi-output model using other participants' data."""
+    # Load saliva samples and demographics if data was not supplied.
+    if saliva_data is None:
+        saliva_data, missing_users = load_saliva_data()
+        if missing_users:
+            print("Skipped users without both CSV files:", missing_users)
+
+    #Saliva data includes both collection times for cortisol and melatonin, plus participant 
+    #demographics. Must seperate and pivot the data to have one row per participant with separate columns for each hormone and collection time.
+
+    saliva_data = saliva_data.copy()
+    saliva_data["Sample type"] = (
+        saliva_data["SAMPLES"].astype(str).str.strip().str.lower()
+    )
+    # Keep the two collection times as separate regression outcomes.
+    # As they are not independent, we will fit them in one multi-output regression.
+    saliva_data = saliva_data.loc[
+        saliva_data["Sample type"].isin(["before sleep", "wake up"])
+    ]
+
+    saliva_values = saliva_data.pivot(
+        index="usernum",
+        columns="Sample type",
+        values=["Cortisol NORM", "Melatonin NORM"],
+    )
+    saliva_values.columns = [
+        f"{metric.replace(' NORM', '')} - {sample.title()}"
+        for metric, sample in saliva_values.columns
+    ]
+    participant_data = saliva_data.drop_duplicates("usernum").set_index("usernum")[
+        ["Gender", "Age", "Weight"]
+    ].join(saliva_values, how="inner")
+
+    # Exclude participants without usable demographic predictors.
+    participant_data = participant_data.loc[
+        (participant_data["Age"] > 0)
+        & (participant_data["Weight"] > 0)
+        & (participant_data["Gender"] != "")
+    ].copy()
+
+    wearable_metrics = [
+        "Average Heart Rate",
+        "Heart Rate Spikes",
+        "Movement Spikes",
+    ]
+    wearable_rows = []
+    # Attach each participant's Q1/Q2 results to their saliva record.
+    for participant in participant_data.index:
+        metrics = run_q1_q2_metrics(int(participant))
+        if not metrics.empty:
+            wearable_rows.append(metrics.iloc[0])
+
+    if wearable_rows:
+        wearable_data = pd.DataFrame(wearable_rows).set_index("usernum")
+        missing_wearable = sorted(set(participant_data.index) - set(wearable_data.index))
+        if missing_wearable:
+            print("Skipped participants without wearable metrics:", missing_wearable)
+        participant_data = participant_data.join(
+            wearable_data[wearable_metrics], how="inner"
+        )
+    else:
+        raise ValueError("No participants have both saliva and wearable metrics")
+
+    outcome_columns = [
+        "Cortisol - Before Sleep",
+        "Melatonin - Before Sleep",
+        "Cortisol - Wake Up",
+        "Melatonin - Wake Up",
+        *wearable_metrics,
+    ]
+    #filter out incomplete participants
+    complete_data = participant_data.dropna(subset=outcome_columns)
+    skipped_users = sorted(set(participant_data.index) - set(complete_data.index))
+    if skipped_users:
+        print("Skipped participants with incomplete metrics:", skipped_users)
+
+    #build target data set for the user number
+    target_data = complete_data.loc[complete_data.index == usernum]
+    if target_data.empty:
+        raise ValueError(
+            f"Participant {usernum} has no complete saliva and wearable metrics "
+            "with valid age, sex, and weight"
+        )
+
+    #build training data set for all other participants
+    training_data = complete_data.loc[complete_data.index != usernum]
+    if training_data.empty:
+        raise ValueError("At least one other complete participant is required")
+
+    # Hold out the target and scale features using only training participants.
+    genders = sorted(complete_data["Gender"].unique())
     age_mean = training_data["Age"].mean()
     age_std = training_data["Age"].std()
     weight_mean = training_data["Weight"].mean()
     weight_std = training_data["Weight"].std()
 
-
-
+    # Build feature matrices for training and target participants.
     training_features = build_feature_matrix(
         training_data,
         genders,
@@ -110,88 +197,84 @@ def predict_personal_baseline(
         age_std,
         weight_mean,
         weight_std,
-        include_sample_timing,
     )
     target_features = build_feature_matrix(
-        target_sample,
+        target_data,
         genders,
         age_mean,
         age_std,
         weight_mean,
         weight_std,
-        include_sample_timing,
     )
-    measurements = training_data[metric].to_numpy(dtype=float)
-    coefficients = np.linalg.lstsq(training_features, measurements, rcond=None)[0]
+    training_measurements = training_data[outcome_columns].to_numpy(dtype=float)
+    # Fit all hormone and wearable outcomes in one least-squares solve.
+    coefficients = np.linalg.lstsq(
+        training_features, training_measurements, rcond=None
+    )[0]
+    predictions = np.maximum(0.0, (target_features @ coefficients).ravel())
+    target_values = target_data.iloc[0]
+    baselines = dict(zip(outcome_columns, predictions))
 
-    # Hormone concentrations cannot be negative, even if a linear fit predicts it.
-    return max(0.0, float((target_features @ coefficients).item()))
+    print(
+        f"Participant {usernum}: sex={target_values['Gender']}, "
+        f"age={target_values['Age']:g}, weight={target_values['Weight']:g} kg"
+    )
+    print(
+        "All baselines use one multi-output cohort model trained without "
+        "the selected participant."
+    )
+    # Report saliva and wearable metrics separately for clarity.
+    # Calculate deviation from baseline for each metric and sample and append to results.
+    saliva_results = []
+    for sample_name, sample_label in [
+        ("Before Sleep", "before sleep"),
+        ("Wake Up", "wake up"),
+    ]:
+        result = {"Sample": sample_label}
+        for metric in ["Cortisol", "Melatonin"]:
+            outcome = f"{metric} - {sample_name}"
+            measured = float(target_values[outcome])
+            baseline = float(baselines[outcome])
+            result[f"{metric} measured"] = measured
+            result[f"{metric} baseline"] = baseline
+            result[f"{metric} difference %"] = (
+                (measured - baseline) / baseline * 100
+                if baseline > 0
+                else np.nan
+            )
+        saliva_results.append(result)
+
+    metric_results = []
+    for metric in wearable_metrics:
+        measured = float(target_values[metric])
+        baseline = float(baselines[metric])
+        metric_results.append(
+            {
+                "Metric": metric,
+                "Measured": measured,
+                "Baseline": baseline,
+                "Difference": measured - baseline,
+                "Difference %": (
+                    (measured - baseline) / baseline * 100
+                    if baseline > 0
+                    else np.nan
+                ),
+            }
+        )
+
+    return pd.DataFrame(saliva_results), pd.DataFrame(metric_results)
 
 
 def analyze_saliva(usernum, data=None):
-    """
-    Compare a participant's saliva samples with demographics-based baselines.
-
-    Each baseline is estimated from the other participants, so the target
-    participant's measurements do not train their own reference values.
-    """
-    if data is None:
-        data, missing_users = load_saliva_data()
-        if missing_users:
-            print("Skipped users without both CSV files:", missing_users)
-
-    complete_data = data.loc[
-        (data["Age"] > 0)
-        & (data["Weight"] > 0)
-        & (data["Gender"] != "")
-    ].copy()
-    target = complete_data.loc[complete_data["usernum"] == usernum].copy()
-
-    if target.empty:
-        raise ValueError(
-            f"Participant {usernum} has no samples with valid age, sex, and weight"
-        )
-
-    training = complete_data.loc[complete_data["usernum"] != usernum].copy()
-    genders = sorted(complete_data["Gender"].unique())
-
-    target_info = target.iloc[0]
-    print(
-        f"Participant {usernum}: sex={target_info['Gender']}, "
-        f"age={target_info['Age']:g}, weight={target_info['Weight']:g} kg"
-    )
-    print(
-        "Baselines are cohort estimates, not clinical reference ranges; "
-        "each participant is excluded from their own model."
-    )
+    """Return saliva comparisons from the shared multi-output regression."""
+    saliva_results, _ = analyze_all_metrics(usernum, data)
+    return saliva_results
 
 
-    results = []
-    for _, sample in target.iterrows():
-        sample_frame = sample.to_frame().T
-        result = {"Sample": sample["SAMPLES"]}
-
-        for metric, label in [
-            ("Cortisol NORM", "Cortisol"),
-            ("Melatonin NORM", "Melatonin"),
-        ]:
-            metric_training = training.dropna(subset=[metric])
-            baseline = predict_personal_baseline(
-                metric_training, sample_frame, metric, genders
-            )
-            measured = float(sample[metric])
-            difference = measured - baseline
-            percent_difference = (
-                difference / baseline * 100 if baseline > 0 else np.nan
-            )
-
-            result[f"{label} measured"] = measured
-            result[f"{label} baseline"] = baseline
-            result[f"{label} difference %"] = percent_difference
-
-        results.append(result)
-
-    return pd.DataFrame(results)
+def analyze_additional_metrics(usernum):
+    """Return wearable comparisons from the shared multi-output regression."""
+    _, metric_results = analyze_all_metrics(usernum)
+    return metric_results
 
 
 def run_q1_q2_metrics(usernum):
@@ -211,42 +294,8 @@ def run_q1_q2_metrics(usernum):
     return heart_metrics
 
 
-def analyze_additional_metrics(usernum):
-    """
-    Compare Q1/Q2 metrics for one participant with averages from other users.
-    """
-    training_metrics = []
-    for participant in range(1, 23):
-        if participant != usernum:
-            training_metrics.append(run_q1_q2_metrics(participant))
-
-    training_data = pd.concat(training_metrics, ignore_index=True)
-    metrics = ["Average Heart Rate", "Heart Rate Spikes", "Movement Spikes"]
-    training_average = training_data[metrics].mean()
-    target_data = run_q1_q2_metrics(usernum).iloc[0]
-
-    results = []
-    for metric in metrics:
-        measured = target_data[metric]
-        baseline = float(training_average[metric])
-        measured = float(measured)
-        difference = measured - baseline
-        percent_difference = (
-            difference / baseline * 100 if baseline > 0 else np.nan
-        )
-        results.append(
-            {
-                "Metric": metric,
-                "Measured": measured,
-                "Training average": baseline,
-                "Difference": difference,
-                "Difference %": percent_difference,
-            }
-        )
-
-    return pd.DataFrame(results)
-
-
+#Rest of file is just for displaying the results in a table and plotting it, 
+#so it is not part of the regression analysis itself.
 def create_summary_table(saliva_results, metric_results):
     """
     Combine wearable and saliva comparisons into one consistently formatted table.
@@ -275,9 +324,7 @@ def create_summary_table(saliva_results, metric_results):
                 }
             )
 
-    wearable_rows = metric_results.rename(
-        columns={"Training average": "Baseline"}
-    ).copy()
+    wearable_rows = metric_results.copy()
     wearable_rows["Sample"] = "Overnight"
     columns = [
         "Metric",
@@ -332,9 +379,8 @@ def plot_summary_table(summary):
 
 
 if __name__ == "__main__":
-    usernum = 15  # Example participant
-    saliva_results = analyze_saliva(usernum)
-    metric_results = analyze_additional_metrics(usernum)
+    usernum = 12  # Example participant
+    saliva_results, metric_results = analyze_all_metrics(usernum)
     summary = create_summary_table(saliva_results, metric_results)
     print(summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
     plot_summary_table(summary)

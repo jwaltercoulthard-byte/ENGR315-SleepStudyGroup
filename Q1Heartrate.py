@@ -152,7 +152,7 @@ def create_heart_metrics(usernum):
 
 
 if __name__ == "__main__":
-    usernum = 1  # Example user number
+    usernum = 12  # Example user number
     data, sleep_time = load_heart_data(usernum)
     # if data is not None:
     #     print(data.head())
