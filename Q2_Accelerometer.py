@@ -37,6 +37,17 @@ def load_accelerometer_data(usernum):
 
 
 def Parsed_data(data,sleep_times):
+    """
+    Parses through all of the data only selecting data where the individual is going in bed and when they woke up out of bed.
+    It takes the HH:MM:SS format in the CSV files from the dataframe converts it to a timedelta and selects the data which is inbetween the 
+    In bed time and Out of bed times
+
+    Parameters:
+    Data: raw data to be parsed
+
+    sleep_times (Dataframe): Times when the user got in bed and out of bed.  Can be multiple times of each in the dataframe.
+    
+    """
     new_data = pd.DataFrame()
     data_times = pd.to_timedelta(data["time"])
     for row in range (0,len(sleep_times)):
@@ -103,6 +114,15 @@ def plot_accelerometer_data(data,magnitude):
 
 
 def find_peaks(data):
+    """
+    Find peaks of a dataset
+
+    Parameters:
+    Data: Dataset to be evaluated
+
+    Returns:
+    Numpeaks: Number of peaks in the data
+    """
     peaks = sig.find_peaks(data, threshold=5, distance=30)
     Numpeaks = len(peaks[0])
     # print(f'Number of peaks: {Numpeaks}')
@@ -112,7 +132,11 @@ def find_peaks(data):
 
 
 if __name__ == "__main__":
-    usernum = 5 # Example user number
+<<<<<<< Updated upstream
+    usernum = 1 # Example user number
+=======
+    usernum = 12 # Example user number
+>>>>>>> Stashed changes
     data, sleep_times = load_accelerometer_data(usernum)
     parsed_data = Parsed_data(data,sleep_times)
     magnitude = calculate_accelerometer_magnitude(parsed_data)
