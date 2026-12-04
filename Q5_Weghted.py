@@ -1,16 +1,11 @@
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 import Q3_4RegressionMatrix as q34
 
 """
 Weighted sleep score for one participant, compared with that participant's
 own sleep scores from their data.
-
-Score: each metric's percent difference from its baseline (from Q3_4) is
-multiplied by its importance to sleep, and the weighted values are summed.
-Because baselines come from the other participants, the score says how this
-person compares with everyone else. Set the weight signs so that a POSITIVE
-score means BETTER sleep than average.
 
 Reference scores (MMASH dataset):
 - Pittsburgh (questionnaire.csv): PSQI, 0-21, HIGHER = WORSE sleep,
@@ -31,10 +26,10 @@ SLEEP_IMPORTANCE = {
     ("Average Heart Rate", "Overnight"): -20,
     ("Heart Rate Spikes", "Overnight"): -15,
     ("Movement Spikes", "Overnight"): -15,
-    ("Cortisol", "Before sleep"): 10,
-    ("Cortisol", "After sleep"): 10,
+    ("Cortisol", "Before sleep"): -5,
+    ("Cortisol", "After sleep"): 20,
     ("Melatonin", "Before sleep"): 20,
-    ("Melatonin", "After sleep"): 10,
+    ("Melatonin", "After sleep"): -5,
 }
 
 
@@ -185,8 +180,89 @@ def compare_participant(usernum, final_result):
     return table
 
 
+# ---------- Tables (same style as Q3_4's plot_summary_table) ----------
+
+def plot_table(display_data, title, figsize=(12, 4)):
+    """
+    Display a DataFrame as a Matplotlib table with the Q3_4 styling:
+    purple bold header and grey stripes on alternate rows.
+    """
+    figure, axis = plt.subplots(figsize=figsize)
+    axis.axis("off")
+    axis.set_title(title, fontweight="bold", pad=18)
+    table = axis.table(
+        cellText=display_data.values,
+        colLabels=display_data.columns,
+        cellLoc="center",
+        colLoc="center",
+        loc="center",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(9)
+    table.scale(1, 1.4)
+
+    for (row, _), cell in table.get_celld().items():
+        if row == 0:
+            cell.set_facecolor("#750397")
+            cell.set_text_props(color="white", weight="bold")
+        elif row % 2 == 0:
+            cell.set_facecolor("#eaeaea")
+
+    figure.tight_layout()
+    return figure
+
+
+def plot_weighted_table(weighted, usernum, final_result):
+    """
+    Each metric's percent difference, importance and weighted difference,
+    with a final row for the total sleep score.
+    """
+    columns = [
+        "Metric", "Sample", "Difference %", "Importance %", "Weighted difference",
+    ]
+    display_data = weighted[columns].copy()
+    display_data["Weighted difference"] = display_data["Weighted difference"].map(
+        lambda value: f"{value:.4g}" if pd.notna(value) else ""
+    )
+    display_data["Difference %"] = display_data["Difference %"].map(
+        lambda value: f"{value:.2f}%" if pd.notna(value) else "N/A"
+    )
+    display_data["Importance %"] = display_data["Importance %"].map(
+        lambda value: f"{value:g}%"
+    )
+    total = {column: "" for column in columns}
+    total["Metric"] = "Sleep score"
+    total["Weighted difference"] = f"{final_result:.4g}"
+    display_data = pd.concat([display_data, pd.DataFrame([total])], ignore_index=True)
+
+    figure = plot_table(
+        display_data, f"Participant {usernum} Weighted Sleep Score", figsize=(10, 4.5)
+    )
+    # Bold the total row so it stands out from the metrics.
+    table = figure.axes[0].tables[0]
+    last_row = len(display_data)
+    for (row, _), cell in table.get_celld().items():
+        if row == last_row:
+            cell.set_text_props(weight="bold")
+    return figure
+
+
+def plot_comparison_table(comparison, usernum):
+    """
+    Our weighted score next to the participant's PSQI and sleep efficiency.
+    """
+    display_data = comparison.copy()
+    for column in ["Participant", "Others average"]:
+        display_data[column] = display_data[column].map(
+            lambda value: f"{value:.3g}" if pd.notna(value) else ""
+        )
+    return plot_table(
+        display_data, f"Participant {usernum}: Our Score vs Their Data", figsize=(10, 2.5)
+    )
+
+
 if __name__ == "__main__":
-    usernum = 12  # Participant to analyze
+    usernum = 7  # Participant to analyze
 
     # Call Q3_4 to get the difference for specific individual
     summary = get_differences(usernum)
@@ -205,4 +281,9 @@ if __name__ == "__main__":
     print(f"\nParticipant {usernum} weighted sleep score: {final_result:.2f}")
 
     # Compare our score with this participant's own sleep scores
-    compare_participant(usernum, final_result)
+    comparison = compare_participant(usernum, final_result)
+
+    # Show both tables in the same style as Q3_4
+    plot_weighted_table(weighted, usernum, final_result)
+    plot_comparison_table(comparison, usernum)
+    plt.show()
