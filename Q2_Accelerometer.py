@@ -60,7 +60,7 @@ def Parsed_data(data,sleep_times):
             mask = (data_times >= start_time) | (data_times <= end_time)
         temp_data = data[mask]
         new_data = pd.concat([new_data,temp_data],ignore_index=True)
-    print(f"Selected {len(new_data)} accelerometer readings.")
+    # print(f"Selected {len(new_data)} accelerometer readings.")
     
     return new_data
 
@@ -125,7 +125,7 @@ def find_peaks(data):
     """
     peaks = sig.find_peaks(data, threshold=5, distance=30)
     Numpeaks = len(peaks[0])
-    print(f'Number of peaks: {Numpeaks}')
+    # print(f'Number of peaks: {Numpeaks}')
 
     return Numpeaks
     

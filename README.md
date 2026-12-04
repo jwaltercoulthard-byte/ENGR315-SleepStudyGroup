@@ -51,25 +51,21 @@ These and other fields can serve as a baseline for a person's sleep quality, esp
 
 ## Project Questions
 
-### Q1: Average heart rate and number of spikes over time
+### Q1: Average rate and number of spikes over time in Heart Rate reference data 
 
 Heart rate patterns over a night are a direct window into sleep stress and restlessness. This becomes inferential when asking whether the spike count differs significantly between sleep stages or between nights, comparing spike count against time of night or night-to-night condition.
 
-### Q2: Accelerometer data for restless sleeping
+### Q2: Number of spikes in Accelerometer reference data  
 
 Movement is a simple, non-invasive proxy for sleep disruption. It is inferential when testing whether movement levels differ between good and poor sleepers (or high and low heart-rate nights), comparing accelerometer magnitude against sleep quality group.
 
-### Q3: Swab levels (cortisol, melatonin) vs. acceptable levels
+### Q3/Q4: Sleep Characteristics compared to Demographic data, Percent Deviation of individual Sleep Characteristics from Average 
 
-Hormone levels give a biochemical check on what the wearable signals suggest about stress and circadian rhythm. It is inferential because we test whether a person's or sample's mean hormone level differs from a reference range, comparing measured cortisol/melatonin against clinical reference values.
+Average Swab levels (cortisol, melatonin), Heart Rate, Spikes in Heart Rate, and Spikes in Motion may vary based on Sex, Age, Weight, and Height. What is the average for all of these data points in comparison to demographic data? Based on this average what is the percent deviation of all sleep charicteristics for individual nights of sleep?
 
-### Q4: Defining individual inputs to select baseline metrics
+### Q5: Sleep quality index vs. Calculated Average Deviations
 
-Personalizing baselines (age, sex, weight, etc.) keeps the program from flagging normal variation as abnormal. It is inferential if we test whether baseline metrics differ across demographic groups, comparing resting heart rate or hormone levels against individual input variables.
-
-### Q5: Sleep quality index vs. acceptable ranges
-
-A single summary score is the most practical output for an end user. It is inferential when testing whether the index differs significantly from the acceptable range, or from group to group, comparing sleep quality index against threshold range or user group.
+A single summary score is the most practical output for an end user. Based on percent deviation from Q4 how well did the individual sleep? How does the data score individuals in comparison to their own sleep quality index? 
 
 ### Summary
 
@@ -80,6 +76,18 @@ A single summary score is the most practical output for an end user. It is infer
 | **Q3** | A table of before, after, and baseline hormone values, with the comparison and the error above or below baseline. | Cortisol and melatonin columns, sample time, reference range values | Compare measured hormone levels to external reference ranges (a one-sample comparison). |
 | **Q4** | Feeds the final summary table (combined with Q5): baseline values chosen from the individual's inputs. | Demographic/user-input columns (age, sex, weight, etc.), resting heart rate, hormone baselines | Group baseline metrics by user characteristics to see which inputs meaningfully shift the baseline. |
 | **Q5** | A final summary table (combined with Q4) with baseline/acceptable values, this study's values, the sleep quality index, and a good/bad sleep night rating. | Sleep quality index (or a composite of heart rate, movement, and hormone columns), reference range | Compare the index to the acceptable range, or between groups, to flag poor sleep. |
+
+## Environment Setup
+
+From the repository root in PowerShell, create the project environment and install the dependencies:
+
+```powershell
+uv venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+uv run --python .venv\Scripts\python.exe Q5_Weghted.py
+```
+
+The VS Code workspace is configured to use `.venv\Scripts\python.exe` for the Run button. The requirements also cover the SciPy import used by Q5's Q1/Q2 analysis modules.
 
 ## Implementation Details
 
@@ -114,6 +122,16 @@ The script currently analyzes participant 1. It smooths the heart-rate readings 
 
 
 ### Question 4/5: Metrics and SQI 
+**Q4 Script:** [`Q4Saliva.py`](Q4Saliva.py) loads saliva measurements and participant sex, age, and weight. Run it from the repository root with:
+
+```bash
+python Q4Saliva.py
+```
+
+It prints and displays one summary table containing the Q1/Q2 wearable metrics and the cortisol and melatonin values from before sleep and wake-up (shown as “After sleep”). Saliva baselines use a linear model trained on the other participants; wearable baselines are the average of the other participants' Q1/Q2 metrics. These are cohort comparisons, not clinical reference ranges. The supplied participant records currently contain only one sex, so they cannot estimate a sex-related difference.
+
+`analyze_additional_metrics(usernum)` uses Q1's `create_heart_metrics` DataFrame and Q2's `find_peaks` result for every other participant, averages their three metrics for the training baseline, then runs both again for the selected participant and reports the comparison. Q1 uses a 105 BPM threshold and 3-reading window; Q2 uses a magnitude threshold of 5 and a 30-reading peak distance.
+
 **Methods/Metrics:** This question involves more data than an individual column and acts as a comparison question between good and bad sleep with each individual's values and baselines being determined based on set criteria.  The baseline values in question 4 are what each individual participant would collect and enter including age, sex, weight, etc which would create a baseline metric to compare each individual on in a fair way as each individual is unique.  Creating these equations can be with equations or based on a lookup chart previously created from a study or research paper.  Taking these created baseline values they can be compared to acceptable baseline values proven for good sleep for each criteria and can be displayed in a table or chart along with error or percentage differences away from the baseline displayed for each category indicating where this individual is suffering with bad sleep. 
 
 **Resources:** This data might require extra packages but should be able to be completed using numPy and previously used packages. 

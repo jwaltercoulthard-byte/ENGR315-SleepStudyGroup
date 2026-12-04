@@ -124,6 +124,31 @@ def plot_heart_rate(data, spikes=None):
     plt.grid()
     plt.show()
 
+def create_heart_metrics(usernum):
+    """
+    Create a DataFrame containing heart rate metrics for a specific user.
+
+    Parameters:
+    usernum (int): The user number to create metrics for.
+
+    Returns:
+    pd.DataFrame: A DataFrame containing the calculated heart rate metrics.
+    """
+    data, sleep_time = load_heart_data(usernum)
+    if data is None:
+        return pd.DataFrame()
+
+    sliced_data = slice_data(data, sleep_time)
+    spikes = find_heart_spikes(data, threshold=105, window_size=3)
+
+    metrics = {
+        "usernum": usernum,
+        "Average Heart Rate": data["HR"].mean(),
+        "Heart Rate Spikes": len(spikes),
+    }
+
+    return pd.DataFrame([metrics])
+
 
 
 if __name__ == "__main__":
