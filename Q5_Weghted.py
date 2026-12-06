@@ -62,9 +62,9 @@ def weight_differences(summary, importance=SLEEP_IMPORTANCE):
 
 def calculate_sleep_score(weighted):
     """
-    Sum all weighted differences to get the final result.
+    Sum all weighted differences to get the final result
 
-    Metrics with no percent difference (e.g. a zero baseline) are skipped.
+    Metrics with no percent difference are skipped
     """
     valid = weighted["Weighted difference"].notna()
     skipped = weighted.loc[~valid, ["Metric", "Sample"]]
@@ -74,12 +74,12 @@ def calculate_sleep_score(weighted):
     return float(weighted.loc[valid, "Weighted difference"].sum())
 
 
-# ---------- Participant's own scores ----------
+# ---------- Participant scores ----------
 
 def load_reference_scores(usernum):
     """
-    Read one participant's own sleep scores from their CSV files.
-    Returns NaN for any score that is missing.
+    Read one participant's own sleep scores from their CSV files
+    Return NaN for any score that is missing
     """
     scores = {"Pittsburgh": np.nan, "Efficiency": np.nan}
 
@@ -93,7 +93,7 @@ def load_reference_scores(usernum):
 
     try:
         sleep = pd.read_csv(f"{DATA_DIR}/user_{usernum}/sleep.csv")
-        # Some participants have more than one sleep period; average them.
+        # Average user data with multiple sleep periods
         scores["Efficiency"] = pd.to_numeric(
             sleep["Efficiency"], errors="coerce"
         ).mean()
@@ -115,12 +115,12 @@ def reference_averages(usernum):
     return others.mean()
 
 
-# ---------- Comparison for one participant ----------
+# ---------- Comparison for individual participant ----------
 
 def compare_participant(usernum, final_result):
     """
-    Compare our weighted score with the participant's own PSQI and
-    sleep efficiency, and say whether they agree.
+    Compare our weighted score with the participant PSQI and
+    sleep efficiency, and say whether they agree
     """
     own = load_reference_scores(usernum)
     others = reference_averages(usernum)
@@ -183,10 +183,9 @@ def compare_participant(usernum, final_result):
 # ---------- Tables (same style as Q3_4's plot_summary_table) ----------
 
 def plot_table(display_data, title, figsize=(12, 4)):
-    """
-    Display a DataFrame as a Matplotlib table with the Q3_4 styling:
-    purple bold header and grey stripes on alternate rows.
-    """
+
+    #Display a DataFrame as a Matplotlib table
+
     figure, axis = plt.subplots(figsize=figsize)
     axis.axis("off")
     axis.set_title(title, fontweight="bold", pad=18)
@@ -214,7 +213,7 @@ def plot_table(display_data, title, figsize=(12, 4)):
 
 def plot_weighted_table(weighted, usernum, final_result):
     """
-    Each metric's percent difference, importance and weighted difference,
+    Each metric percent difference, importance and weighted difference,
     with a final row for the total sleep score.
     """
     columns = [
@@ -238,7 +237,7 @@ def plot_weighted_table(weighted, usernum, final_result):
     figure = plot_table(
         display_data, f"Participant {usernum} Weighted Sleep Score", figsize=(10, 4.5)
     )
-    # Bold the total row so it stands out from the metrics.
+    # Bold the total row
     table = figure.axes[0].tables[0]
     last_row = len(display_data)
     for (row, _), cell in table.get_celld().items():
@@ -249,7 +248,7 @@ def plot_weighted_table(weighted, usernum, final_result):
 
 def plot_comparison_table(comparison, usernum):
     """
-    Our weighted score next to the participant's PSQI and sleep efficiency.
+    Our weighted score next to the participant's PSQI and sleep efficiency
     """
     display_data = comparison.copy()
     for column in ["Participant", "Others average"]:
@@ -283,7 +282,7 @@ if __name__ == "__main__":
     # Compare our score with this participant's own sleep scores
     comparison = compare_participant(usernum, final_result)
 
-    # Show both tables in the same style as Q3_4
+    # Plot both tables 
     plot_weighted_table(weighted, usernum, final_result)
     plot_comparison_table(comparison, usernum)
     plt.show()
