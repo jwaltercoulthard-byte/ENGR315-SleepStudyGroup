@@ -152,16 +152,11 @@ def create_heart_metrics(usernum):
 
 
 if __name__ == "__main__":
-    usernum = 7  # Example user number
+    usernum = 4  # Example user number
     data, sleep_time = load_heart_data(usernum)
-    # if data is not None:
-    #     print(data.head())
-    #     print("Sleep times:", sleep_time)
 
     sliced_data = slice_data(data, sleep_time)
-    # for cycle, sleep_slice in enumerate(sliced_data, start=1):
-    #     print(f"Sleep cycle {cycle}:")
-    #     print(sleep_slice)
+
     spikes = find_heart_spikes(data, threshold=105, window_size=3)
 
     print("DF for user", usernum)

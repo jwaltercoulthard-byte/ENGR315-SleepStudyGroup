@@ -142,6 +142,7 @@ def analyze_all_metrics(usernum, saliva_data=None):
     # Attach each participant's Q1/Q2 results to their saliva record.
     for participant in participant_data.index:
         metrics = run_q1_q2_metrics(int(participant))
+        print(f"Participant {participant} metrics:\n{metrics}\n")
         if not metrics.empty:
             wearable_rows.append(metrics.iloc[0])
 
@@ -353,7 +354,7 @@ def plot_summary_table(summary):
         lambda value: f"{value:.2f}%" if pd.notna(value) else "N/A"
     )
 
-    figure, axis = plt.subplots(figsize=(12, 4))
+    figure, axis = plt.subplots(figsize=(8.2, 4))
     axis.axis("off")
     axis.set_title("Sleep Metrics Summary", fontweight="bold", pad=18)
     table = axis.table(
@@ -379,7 +380,7 @@ def plot_summary_table(summary):
 
 
 if __name__ == "__main__":
-    usernum = 7  # Example participant
+    usernum = 4  # Example participant
     saliva_results, metric_results = analyze_all_metrics(usernum)
     summary = create_summary_table(saliva_results, metric_results)
     print(summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
