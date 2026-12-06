@@ -136,7 +136,7 @@ if __name__ == "__main__":
     data, sleep_times = load_accelerometer_data(usernum)
     parsed_data = Parsed_data(data,sleep_times)
     magnitude = calculate_accelerometer_magnitude(parsed_data)
+    print(f"Number of peaks in accelerometer data for user {usernum}: {find_peaks(magnitude)}")
     plot_accelerometer_data(parsed_data,magnitude)
     find_peaks(magnitude)
 
-    print(f"Number of peaks in accelerometer data for user {usernum}: {find_peaks(magnitude)}")

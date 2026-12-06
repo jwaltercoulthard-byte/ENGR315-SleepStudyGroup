@@ -6,6 +6,7 @@ import Q1Heartrate as Q1
 import Q2_Accelerometer as Q2
 import Q3_4RegressionMatrix as Q34  
 import Q5_Weighted as Q5
+import matplotlib.pyplot as plt
 
 def run_all(usernum):
     """
@@ -57,7 +58,11 @@ def run_all(usernum):
     print(f"\nParticipant {usernum} weighted sleep score: {final_result:.2f}")
 
     # Compare our score with this participant's own sleep scores
-    Q5.compare_participant(usernum, final_result)
+    comparison = Q5.compare_participant(usernum, final_result)
+
+    Q5.plot_weighted_table(weighted, usernum, final_result)
+    Q5.plot_comparison_table(comparison, usernum)
+    plt.show()
 
 if __name__ == "__main__":
     usernum = 4  # Example user number
