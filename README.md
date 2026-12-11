@@ -10,9 +10,10 @@ This project uses wearable, sleep, saliva, questionnaire, and demographic data t
 - [Motivation](#motivation)
 - [Dataset](#dataset)
 - [Project Questions](#project-questions)
+- [Introduction/Context](#introductioncontext)
 - [Implementation](#implementation)
 - [Results](#results)
-- [Conclusion](#conclusion)
+- [Conclusions](#conclusions)
 - [Setup and Usage](#setup-and-usage)
 - [Repository Files](#repository-files)
 - [References](#references)
@@ -65,10 +66,18 @@ Most files are CSV files with timestamped or participant-specific observations.
 
 ## Project Questions
 
-- **Q1:** What are the average heart rate and number of heart-rate spikes during the participant's sleep periods?
-- **Q2:** How much movement occurs during sleep, and how many accelerometer spikes are detected?
-- **Q3/Q4:** How do sleep characteristics compare with participant demographics, and how much does an individual deviate from a predicted cohort baseline?
-- **Q5:** How does the calculated weighted sleep score compare with the participant's PSQI and sleep efficiency?
+| Question | Expected answer | Potential benefit |
+| --- | --- | --- |
+| **Q1:** What is the participant's average heart rate and number of heart-rate spikes during sleep? | A numeric average in BPM and an integer spike count, displayed in a table and time-series plot. | Helps identify unusually elevated or disturbed overnight heart-rate patterns. |
+| **Q2:** How much movement occurs during sleep, and how many accelerometer spikes are detected? | A calculated triaxial acceleration magnitude time series and an integer movement-spike count. | Provides a non-invasive indicator of restlessness and sleep disruption. |
+| **Q3/Q4:** How do sleep characteristics compare with participant demographics, and how much does an individual deviate from a cohort baseline? | Measured values, predicted baseline values, absolute differences, and percent differences for cortisol, melatonin, heart rate, and movement. | Allows demographic-adjusted comparison of an individual's sleep measurements with the project cohort. |
+| **Q5:** How does the weighted sleep score compare with the participant's PSQI and sleep efficiency? | A numeric weighted score and comparison with PSQI and sleep-efficiency classifications. | Produces a combined summary that can help compare objective measurements with a participant's reported sleep quality. |
+
+## Introduction/Context
+
+Heart rate, movement, saliva hormones, sleep logs, and questionnaires provide different views of sleep quality. Heart-rate and accelerometer measurements describe physiological activity over time, while saliva measurements capture cortisol and melatonin at before-sleep and wake-up collection points. PSQI and sleep efficiency provide participant-reported and recorded reference measures.
+
+This project combines those data types to create participant baselines and deviations rather than relying on a single measurement. The results are exploratory and should not be interpreted as a clinical sleep diagnosis.
 
 ## Implementation
 
@@ -109,6 +118,8 @@ The analysis:
 
 The output is a combined table and a Matplotlib plot. This is a leave-one-participant-out cohort comparison, not an estimate from a clinical reference range.
 
+![Q3/Q4 regression flowchart](images/Q3_4RegressionMatrix_Flowchart.png)
+
 ### Q5: Weighted Sleep Score
 
 [`Q5_Weighted.py`](Q5_Weighted.py) assigns importance weights to metric deviations. Negative weights indicate that higher values are associated with worse sleep. The weighted differences are summed to create a participant sleep score:
@@ -125,45 +136,60 @@ The script then compares the result with participant-level reference values:
 
 For a positive weighted score, the implementation labels the participant as better than average. It compares this result with PSQI and efficiency verdicts and reports whether they agree or disagree.
 
-![Q3/Q4 regression flowchart](images/Q3_4RegressionMatrix_Flowchart.png)
+
 
 ## Results
+
+The following results are for participant 4.
 
 ### Q1: Heart Rate
 
 ![Participant 4 heart-rate graph](images/Q1%20Graph%20User%204.png)
 
-For **participant 4**, the generated result reports **11 heart-rate spikes** and an average heart rate of **71.92 BPM**.
+- Average heart rate: **71.92 BPM**
+- Detected heart-rate spikes: **11**
 
 ### Q2: Accelerometer
 
 ![Participant 4 accelerometer magnitude graph](images/Q2%20Graph%20User%204.png)
 
-For **participant 4**, the accelerometer magnitude graph detects **24 movement spikes**.
+- Detected movement spikes: **24**
 
 ### Q3/Q4: Sleep Metrics
 
 ![Participant 4 Q3/Q4 sleep metric table](images/Q34%20Table%20User%204.png)
 
-The participant 4 table compares measured values with cohort-predicted baselines. Its wearable measurements are 71.92 BPM average heart rate, 11 heart-rate spikes, and 24 movement spikes.
+| Metric | Sample | Measured | Predicted baseline | Difference |
+| --- | --- | ---: | ---: | ---: |
+| Average heart rate | Overnight | 71.92 BPM | 75.59 BPM | -3.67 BPM |
+| Heart-rate spikes | Overnight | 11 | 47.91 | -36.91 spikes |
+| Movement spikes | Overnight | 24 | 47.10 | -23.10 spikes |
+| Cortisol | Before sleep | 0.02377 | 0.02713 | -0.003356 |
+| Melatonin | Before sleep | 2.15e-08 | 8.045e-09 | 1.345e-08 |
+| Cortisol | After sleep | 0.04172 | 0.07990 | -0.03818 |
+| Melatonin | After sleep | 8.056e-09 | 7.378e-09 | 6.779e-10 |
 
-### Q5: Weighted Comparison
+The cohort regression predicted a higher average heart rate, more heart-rate spikes, and more movement spikes than participant 4's measured values. Cortisol and melatonin results also varied between measured and predicted values at each collection time.
 
-Q5 summarizes each participant 4 metric's difference, importance, and weighted contribution. The final weighted sleep score is **43.93**. It compares this result with participant 4's PSQI score of **4** and sleep efficiency of **85.5%**; both references indicate good sleep and agree with the weighted score.
+### Q5: Weighted Sleep Score
 
 ![Participant 4 weighted sleep score](images/Q5%20Weighted%20Table%20User%204.png)
 
 ![Participant 4 weighted score comparison](images/Q5%20Comparison%20Table%20User%204.png)
 
-The [demonstration video](SleepStudyDemo.mp4) shows the complete demo run.
+- Weighted sleep score: **43.93**, classified as better than average
+- PSQI: **4**, classified as good
+- Sleep efficiency: **85.5%**, classified as good
 
-## Conclusion
+The weighted score agreed with both participant 4's PSQI result and sleep-efficiency result.
 
-- The regression matrix is useful for estimating participant baselines and quantifying deviations within this dataset.
-- Results depend heavily on the participant pool and data quality.
-- PSQI is qualitative and participant-reported, with scores from 0 to 21; scores greater than 5 indicate poor sleep difficulty.
-- Comparing the weighted score with PSQI and sleep efficiency is difficult because the cohort baseline comes from this 22-person dataset, while PSQI uses a separate, larger population baseline.
-- A larger local dataset or a high-quality reference dataset of good sleep would allow more consistent comparisons.
+## Conclusions
+
+For participant 4, the heart-rate, movement, saliva, weighted-score, PSQI, and sleep-efficiency analyses provide mostly consistent evidence of good sleep. Participant 4 averaged 71.92 BPM, had 11 heart-rate spikes and 24 movement spikes, and received a PSQI score of 4 and weighted sleep score of 43.93, showing a sleep quality nearly 50% better than the average participant.
+
+The least-squares regression matrix provides a useful way to estimate a participant-specific group baseline for several sleep characteristics and quantify how far the participant differs from that baseline. However, the MMASH participant pool is relatively small and is not a broad clinical reference population. Differences in participant data availability also reduce the size of the training group.
+
+PSQI is a participant-reported questionnaire, while sleep efficiency is calculated from recorded sleep data. Comparing these measures with the weighted score is useful but should not be treated as a clinical conclusion. A larger and more diverse dataset, along with a reference population selected for high-quality sleep, would make the weighted score and cohort baselines more reliable.
 
 ## Setup and Usage
 
@@ -203,4 +229,25 @@ The demo and standalone scripts default to participant 4. Edit the `usernum` val
 
 ## References
 
-Rossi, Alessio, et al. "Multilevel Monitoring of Activity and Sleep in Healthy People" (version 1.0.0). *PhysioNet* (2020). RRID:SCR_007345. https://doi.org/10.13026/cerq-fc86
+### Dataset and Scientific References
+
+- Rossi, Alessio, et al. "Multilevel Monitoring of Activity and Sleep in Healthy People" (version 1.0.0). *PhysioNet* (2020). RRID:SCR_007345. https://doi.org/10.13026/cerq-fc86
+- Buysse, D. J., Reynolds, C. F., Monk, T. H., Berman, S. R., and Kupfer, D. J. "The Pittsburgh Sleep Quality Index: A New Instrument for Psychiatric Practice and Research." *Psychiatry Research* 28(2), 193-213 (1989). https://doi.org/10.1016/0165-1781(89)90047-4
+
+### Software and Library References
+
+- [Pandas](https://pandas.pydata.org/) - tabular data loading and transformation
+- [NumPy](https://numpy.org/) - numerical arrays and least-squares regression
+- [SciPy](https://scipy.org/) - signal peak detection
+- [Matplotlib](https://matplotlib.org/) - graphs and result tables
+
+### Project Source Files
+
+- [Sleep Study Presentation.pdf](Sleep%20Study%20Presentation.pdf) - project presentation
+- [SleepStudyDemo.mp4](SleepStudyDemo.mp4) - demonstration video
+- [Q1Heartrate.py](Q1Heartrate.py) - heart-rate analysis
+- [Q2_Accelerometer.py](Q2_Accelerometer.py) - accelerometer analysis
+- [Q3_4RegressionMatrix.py](Q3_4RegressionMatrix.py) - regression and deviation analysis
+- [Q5_Weighted.py](Q5_Weighted.py) - weighted sleep score
+- [DemoRun.py](DemoRun.py) - complete analysis runner
+- [MMASH.zip](MMASH.zip) - source dataset archive
