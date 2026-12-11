@@ -103,7 +103,7 @@ def find_heart_spikes(data, threshold=100, window_size=5):
 
     return data.index.take(peak_positions)
 
-def plot_heart_rate(data, spikes=None):
+def plot_heart_rate(data, spikes=None, save_path=None):
     """
     Plot heart rate data with optional spike markers.
 
@@ -122,6 +122,8 @@ def plot_heart_rate(data, spikes=None):
     plt.ylabel('Heart Rate (BPM)')
     plt.legend()
     plt.grid()
+    if save_path:
+        plt.savefig(save_path, dpi=150, bbox_inches="tight")
     plt.show()
 
 def create_heart_metrics(usernum):

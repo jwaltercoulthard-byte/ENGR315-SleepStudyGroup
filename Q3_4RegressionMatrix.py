@@ -341,7 +341,7 @@ def create_summary_table(saliva_results, metric_results):
     )
 
 
-def plot_summary_table(summary):
+def plot_summary_table(summary, save_path=None):
     """
     Display the combined metric summary as a Matplotlib table.
     """
@@ -376,6 +376,8 @@ def plot_summary_table(summary):
             cell.set_facecolor("#eaeaea")
 
     figure.tight_layout()
+    if save_path:
+        figure.savefig(save_path, dpi=150, bbox_inches="tight")
     plt.show()
 
 

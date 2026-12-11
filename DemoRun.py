@@ -25,13 +25,21 @@ def run_all(usernum):
     final_list = Q1.create_heart_metrics(usernum)
     print(final_list)
 
-    Q1.plot_heart_rate(data, spikes=spikes)
+    Q1.plot_heart_rate(
+        data,
+        spikes=spikes,
+        save_path=f"images/Q1 Graph User {usernum}.png",
+    )
 
     # Step 2: Accelerometer Analysis
     data, sleep_times = Q2.load_accelerometer_data(usernum)
     parsed_data = Q2.Parsed_data(data,sleep_times)
     magnitude = Q2.calculate_accelerometer_magnitude(parsed_data)
-    Q2.plot_accelerometer_data(parsed_data,magnitude)
+    Q2.plot_accelerometer_data(
+        parsed_data,
+        magnitude,
+        save_path=f"images/Q2 Graph User {usernum}.png",
+    )
 
     print(f"Number of peaks in accelerometer data for user {usernum}: {Q2.find_peaks(magnitude)}")
 
@@ -39,7 +47,10 @@ def run_all(usernum):
     saliva_results, metric_results = Q34.analyze_all_metrics(usernum)
     summary = Q34.create_summary_table(saliva_results, metric_results)
     print(summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
-    Q34.plot_summary_table(summary)
+    Q34.plot_summary_table(
+        summary,
+        save_path=f"images/Q34 Table User {usernum}.png",
+    )
 
     # Step 5: Weighted Sleep Score Calculation
         # Call Q3_4 to get the difference for specific individual
@@ -60,8 +71,17 @@ def run_all(usernum):
     # Compare our score with this participant's own sleep scores
     comparison = Q5.compare_participant(usernum, final_result)
 
-    Q5.plot_weighted_table(weighted, usernum, final_result)
-    Q5.plot_comparison_table(comparison, usernum)
+    Q5.plot_weighted_table(
+        weighted,
+        usernum,
+        final_result,
+        save_path=f"images/Q5 Weighted Table User {usernum}.png",
+    )
+    Q5.plot_comparison_table(
+        comparison,
+        usernum,
+        save_path=f"images/Q5 Comparison Table User {usernum}.png",
+    )
     plt.show()
 
 if __name__ == "__main__":

@@ -87,7 +87,7 @@ def calculate_accelerometer_magnitude(data):
     return Magnitude
 
 
-def plot_accelerometer_data(data,magnitude):
+def plot_accelerometer_data(data,magnitude,save_path=None):
     """
     Plot the accelerometer magnitude data.
 
@@ -110,6 +110,8 @@ def plot_accelerometer_data(data,magnitude):
     peaks = sig.find_peaks(magnitude,threshold=5,distance=30)
     for index in peaks[0]:
         plt.plot(elapsed_hours[index], magnitude[index], 'rx', markersize=8, label='Detected Peaks')    
+    if save_path:
+        plt.savefig(save_path, dpi=150, bbox_inches="tight")
     plt.show()
 
 

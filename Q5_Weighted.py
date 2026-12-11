@@ -211,7 +211,7 @@ def plot_table(display_data, title, figsize=(12, 4)):
     return figure
 
 
-def plot_weighted_table(weighted, usernum, final_result):
+def plot_weighted_table(weighted, usernum, final_result, save_path=None):
     """
     Each metric percent difference, importance and weighted difference,
     with a final row for the total sleep score.
@@ -243,10 +243,12 @@ def plot_weighted_table(weighted, usernum, final_result):
     for (row, _), cell in table.get_celld().items():
         if row == last_row:
             cell.set_text_props(weight="bold")
+    if save_path:
+        figure.savefig(save_path, dpi=150, bbox_inches="tight")
     return figure
 
 
-def plot_comparison_table(comparison, usernum):
+def plot_comparison_table(comparison, usernum, save_path=None):
     """
     Our weighted score next to the participant's PSQI and sleep efficiency
     """
@@ -255,13 +257,16 @@ def plot_comparison_table(comparison, usernum):
         display_data[column] = display_data[column].map(
             lambda value: f"{value:.3g}" if pd.notna(value) else ""
         )
-    return plot_table(
+    figure = plot_table(
         display_data, f"Participant {usernum}: Our Score vs Their Data", figsize=(10, 2.5)
     )
+    if save_path:
+        figure.savefig(save_path, dpi=150, bbox_inches="tight")
+    return figure
 
 
 if __name__ == "__main__":
-    usernum = 7  # Participant to analyze
+    usernum = 4  # Participant to analyze
 
     # Call Q3_4 to get the difference for specific individual
     summary = get_differences(usernum)
