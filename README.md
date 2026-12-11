@@ -34,7 +34,7 @@ The MMASH dataset provides continuous heart-rate and triaxial accelerometer meas
 - ActiGraph wGT3X-BT actigraph
 - Before-sleep and wake-up saliva samples
 - Cortisol and melatonin measurements
-- Sleep duration, sleep efficiency, PSQI, stress, activity, and demographic characteristics
+- Sleep duration, sleep efficiency, Pittsburg Sleep Quality Index (PSQI), stress, activity, and demographic characteristics
 
 The repository's data is organized by participant:
 
@@ -75,15 +75,15 @@ Most files are CSV files with timestamped or participant-specific observations.
 
 ## Introduction/Context
 
-Heart rate, movement, saliva hormones, sleep logs, and questionnaires provide different views of sleep quality. Heart-rate and accelerometer measurements describe physiological activity over time, while saliva measurements capture cortisol and melatonin at before-sleep and wake-up collection points. PSQI and sleep efficiency provide participant-reported and recorded reference measures.
+Heart rate, movement, saliva hormones, sleep efficiency, and questionnaires are all valuable pieces of information that can paint a picture about sleep quality. Heart-rate and accelerometer measurements describe activity over time, while saliva measurements capture cortisol and melatonin before-sleep and after-sleep. PSQI provides numerical results from a medically approved questionnaire, and sleep efficiency provides percent of time spent in bed.
 
-This project combines those data types to create participant baselines and deviations rather than relying on a single measurement. The results are exploratory and should not be interpreted as a clinical sleep diagnosis.
+This project uses heart rate, movement, and saliva hormones to generate numerical values that can be interpreted and compared to sleep efficiency and PSQI. 
 
 ## Implementation
 
 ### Q1: Heart Rate
 
-[`Q1Heartrate.py`](Q1Heartrate.py) loads `Actigraph.csv` and `sleep.csv`, identifies the readings within each recorded sleep window, smooths heart rate with a moving average, and uses SciPy peak detection to find readings above the configured threshold.
+[`Q1Heartrate.py`](Q1Heartrate.py) loads `Actigraph.csv` and `sleep.csv`, identifies the readings within each recorded sleep window, smooths heart rate with a moving average, and uses SciPy peak detection to find reading 'spikes' above the configured threshold.
 
 The script reports:
 
@@ -122,8 +122,19 @@ The output is a combined table and a Matplotlib plot. This is a leave-one-partic
 
 ### Q5: Weighted Sleep Score
 
-[`Q5_Weighted.py`](Q5_Weighted.py) assigns importance weights to metric deviations. Negative weights indicate that higher values are associated with worse sleep. The weighted differences are summed to create a participant sleep score:
+[`Q5_Weighted.py`](Q5_Weighted.py) assigns importance weights to metric deviations. Negative weights indicate that higher values are associated with worse sleep. 
 
+Weight Conversions:
+
+| Metric | Importance % | Weight Reasoning |
+| --- | --- | --- |
+| Average Heart Rate (Overnight) | -20% | A lower overnight heart rate signals good recovery and relaxation (negative weight). It is a good indicator of sleep quality (high percentage). |
+| Heart Rate Spikes (Overnight) | -15% | Fewer spikes mean fewer arousals or disturbances, fewer is better (negative weight). Spikes are less comprehensive than average heart rate (mid percentage). |
+| Movement Spikes (Overnight) | -15% | Less movement points to continuous, restful sleep, fewer is better (negative weight). Spikes are less comprehensive than average heart rate (mid percentage). |
+| Cortisol (Before sleep) | -5% | Cortisol should be low in the evening. A decrease is good (negative weight), but less important than a melatonin increase (low percentage). |
+| Melatonin (Before sleep) | 20% | Rising melatonin in the evening drives sleep onset and the sleep-wake cycle, higher is better (positive percentage). It is one of the most important metrics (high percentage). |
+| Cortisol (After sleep) | 20% | A strong cortisol rise on waking reflects a healthy wake-up response and good circadian rhythm, higher is better (positive weight). It is one of the most important metrics (high percentage). |
+| Melatonin (After sleep) | -5% | Melatonin should fall by morning. A decrease is good (negative weight), but less important than a cortisol increase (low percentage). |
 ```text
 weighted difference = metric percent difference x metric importance / 100
 sleep score = sum of weighted differences
@@ -140,7 +151,7 @@ For a positive weighted score, the implementation labels the participant as bett
 
 ## Results
 
-The following results are for participant 4.
+The following example uses results from participant 4.
 
 ### Q1: Heart Rate
 
@@ -185,11 +196,11 @@ The weighted score agreed with both participant 4's PSQI result and sleep-effici
 
 ## Conclusions
 
-For participant 4, the heart-rate, movement, saliva, weighted-score, PSQI, and sleep-efficiency analyses provide mostly consistent evidence of good sleep. Participant 4 averaged 71.92 BPM, had 11 heart-rate spikes and 24 movement spikes, and received a PSQI score of 4 and weighted sleep score of 43.93, showing a sleep quality nearly 50% better than the average participant.
+For participant 4, the heart-rate, movement, saliva, weighted-score, PSQI, and sleep-efficiency analyses provide mostly consistent evidence of good sleep. Participant 4 averaged 71.92 BPM, had 11 heart-rate spikes and 24 movement spikes, and received a PSQI score of 4 and weighted sleep score of 43.93, our results agreed with the PSQI and Sleep Efficency.
 
-The least-squares regression matrix provides a useful way to estimate a participant-specific group baseline for several sleep characteristics and quantify how far the participant differs from that baseline. However, the MMASH participant pool is relatively small and is not a broad clinical reference population. Differences in participant data availability also reduce the size of the training group.
+The Regression Matrix is a good tool for quantifying quality of sleep within dataset, but depends heavily on the unit pool and the quality of unit data.
+The PSQI is qualitative, with users rating themselves with this index coming out of a range of 0 o 21, with ratings greater than 5 indicating difficulties during sleep. Comparing these two methods is difficult because our method is based on the unit pool while PSQI is based on baseline values calculated in a much larger dataset. With a larger data set of our own (or a reference data set of high quality sleep), results between the two methods  would match more consistently.
 
-PSQI is a participant-reported questionnaire, while sleep efficiency is calculated from recorded sleep data. Comparing these measures with the weighted score is useful but should not be treated as a clinical conclusion. A larger and more diverse dataset, along with a reference population selected for high-quality sleep, would make the weighted score and cohort baselines more reliable.
 
 ## Setup and Usage
 
