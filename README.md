@@ -201,6 +201,22 @@ For participant 4, the heart-rate, movement, saliva, weighted-score, PSQI, and s
 The Regression Matrix is a good tool for quantifying quality of sleep within dataset, but depends heavily on the unit pool and the quality of unit data.
 The PSQI is qualitative, with users rating themselves with this index coming out of a range of 0 o 21, with ratings greater than 5 indicating difficulties during sleep. Comparing these two methods is difficult because our method is based on the unit pool while PSQI is based on baseline values calculated in a much larger dataset. With a larger data set of our own (or a reference data set of high quality sleep), results between the two methods  would match more consistently.
 
+## Individual Reflections
+
+### James C
+
+Thoughts on Process:
+The process was very straightfoward by my perspective, and I very much so enjoyed this project as a creative leaning application of the skills learned in lecture. I was surprised how easy it was to keep things moving once getting the repo set up, as for most of the deliverables I could just send a ping in the groupchat and everyone could work throught their part in their own time with minimal communication. I think we accomplished what we set out to do with this project, being making a quantitative sleep analizer, with more time though I'd like to go through and do a lot of the regression analysis most groups did to see how accurate our regression matrix outputs are.
+
+Thoughts on experience with course / growth:
+I will be honest and say my coding skills haven't grown very much since the start of the course: at the end of the day I'm just as confident now as I was then that given an evening and a web browswer I could figure out how to do most of the stuff in here. Tinkering and looking up examples is just how I've found best to learn code. What I can say I've improved with though is github. Most other experiences I've had with it were very steamlined and permissions light, but being expected to manage my own for a project was a great way to learn it. I definetly think this course should be taught early on (300 level seems like a bit much, especially with how much coding we're expected to do elsewhere in the ENGR department). I understand that I'm not the target audience and that this stuff is scary to people, but I think it would do a lot of early students good to be exposed to it sooner rather than later.
+
+
+
+### Declan P
+
+### Joseph H
+
 
 ## Setup and Usage
 
