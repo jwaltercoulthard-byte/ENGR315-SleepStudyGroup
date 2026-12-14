@@ -216,7 +216,11 @@ I will be honest and say my coding skills haven't grown very much since the star
 ### Declan P
 
 ### Joseph H
+Thoughts on Process: 
+This project certainly had a interesting process, as opposed to the regular coursework in this class I felt there was a lot more data interpretation necessary. As we realized our assumptions about the data were inaccurate or discovered new elements we were not aware of we fit our process to match the data. This meant rephrasing our questions and approaching implementation differently. We narrowed the scope of our questions as we encountered elements of the data that made answering them easier, and elements that shaped how we interpret the results. If we were to do this again I would want to use more data, and involve a medical professional that could give us input about our methods and how to interpret our results. I would like to build this to provide the information that 
 
+Thoughts on experience with course / growth:
+I think that this course was great for improving my understanding of how certain datasets can be analyzed. I came in with experience from other more complex languages and data analysis, but I learned about how to use Python specifically. I would say my study habits for this class have normalized over the semester, I got a better understanding of how my time should be managed while completing assignments. I feel that this class is best suited as a earlier in degree course, and the material could be covered with little to no prerequisites. 
 
 ## Setup and Usage
 
